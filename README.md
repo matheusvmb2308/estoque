@@ -1,8 +1,19 @@
 # Controle de Estoque — Projeto Final de Desenvolvimento Web II
 
-API REST em **Django** e **Django REST Framework**, com front-end em **React** e banco de dados **SQLite**.
+API REST em **Django** e **Django REST Framework**, com front-end em **React**. Banco **SQLite** local e **Postgres** (Neon) em produção.
 
 Alunos: Matheus Bernardes e Josué Xavier
+
+## Aplicação publicada
+
+| O que é | Endereço |
+|---|---|
+| Front-end | https://apiestoque.vercel.app/ |
+| API | https://apiestoque.vercel.app/api/ |
+| Swagger | https://apiestoque.vercel.app/api/docs/ |
+| Redoc | https://apiestoque.vercel.app/api/redoc/ |
+
+**Usuário de teste:** `demo` / `demo123`
 
 ## Domínio
 
@@ -28,72 +39,24 @@ A autenticação usa o `User` do Django e o `Token` do Django REST Framework, qu
 6. Excluir uma categoria mantém os produtos, que ficam sem categoria.
 7. Não é possível cadastrar um nome de usuário já em uso, mesmo mudando maiúsculas e minúsculas.
 
-## Como executar
+## Requisitos atendidos
 
-Pré-requisitos: **Python 3.12** ou mais novo e **Node.js 22.12** ou mais novo. A instalação precisa de internet; depois disso o sistema roda sem ela.
+| Requisito | No projeto | Onde está |
+|---|---|---|
+| API REST e CRUD | CRUD de produtos e categorias; movimentações só criam e consultam | `loja/views/`, `loja/urls.py` |
+| Persistência em banco | SQLite local, Postgres (Neon) em produção | `loja/models.py`, `loja/migrations/`, `config/settings.py` |
+| Validação | regras por campo e erros em `detail` | `loja/serializers/`, `loja/exceptions.py` |
+| Regra de negócio | entrada e saída atualizam o estoque | `loja/serializers/movimentacao.py` |
+| Filtro, busca e ordenação | parâmetros em `/api/produtos/` | `loja/filters.py`, `loja/views/produto.py` |
+| Paginação | `page` e `page_size` | `loja/pagination.py` |
+| Apresentação | este README e demonstração com Thunder Client e interface web | `README.md` |
+| Opcional: front-end | React com Vite | `frontend/` |
+| Opcional: 3 ou mais models | `Categoria`, `Produto`, `Movimentacao` | `loja/models.py` |
+| Opcional: publicação | Vercel | `vercel.json`, `config/settings.py` |
+| Opcional: autenticação | cadastro, login e logout com token | `loja/views/autenticacao.py`, `loja/serializers/usuario.py` |
+| Documentação da API | Swagger (`/api/docs/`) e Redoc (`/api/redoc/`) | `config/urls.py` |
 
-1. Na pasta do projeto, crie e ative o ambiente virtual:
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-No Linux ou macOS, ative com `source .venv/bin/activate`.
-
-2. Instale as dependências e gere o front-end:
-
-```bash
-pip install -r requirements.txt
-npm install --prefix frontend
-npm run build --prefix frontend
-```
-
-3. Prepare o banco e inicie o servidor:
-
-```bash
-python manage.py migrate
-python manage.py seed
-python manage.py runserver
-```
-
-| Endereço | O que é |
-|---|---|
-| http://localhost:8000/ | Front-end |
-| http://localhost:8000/api/ | API |
-| http://localhost:8000/api/docs/ | Documentação interativa (Swagger) |
-| http://localhost:8000/api/redoc/ | Documentação em Redoc |
-| http://localhost:8000/admin/ | Administração do Django (crie um acesso com `python manage.py createsuperuser`) |
-
-**Usuário de teste:** `demo` / `demo123`
-
-Nas próximas vezes, basta ativar o ambiente virtual e rodar `python manage.py runserver`.
-
-## Banco de dados
-
-O banco é o SQLite: um único arquivo, `db.sqlite3`, criado na pasta do projeto pelo comando `migrate`. Não é preciso instalar um servidor de banco.
-
-- Os dados continuam salvos depois de desligar e religar o servidor.
-- O arquivo não vai para o Git. Em outro computador, rode `migrate` e `seed` para criar o banco.
-- O comando `seed` cria o usuário de teste e, se não houver produtos, cadastra 60.
-
-## Desenvolvimento
-
-Para alterar o front-end com atualização automática, rode em outro terminal, com o Django ligado:
-
-```bash
-npm run dev --prefix frontend
-```
-
-Abra http://localhost:5173/. Em http://localhost:8000/ a tela só muda depois de um novo `npm run build`.
-
-Para rodar os 42 testes automáticos:
-
-```bash
-python manage.py test
-```
-
-## API
+## API: endpoints
 
 | Operação | Método | Endpoint | Sucesso | Erros |
 |---|---|---|---|---|
@@ -116,7 +79,7 @@ python manage.py test
 
 O método `PATCH` não está disponível (405).
 
-### Autenticação
+## API: autenticação
 
 A leitura de produtos e categorias é pública. A escrita e as movimentações exigem o token no cabeçalho:
 
@@ -138,7 +101,7 @@ E devolvem o token:
 
 No Swagger, clique em **Authorize** e informe `Token <token>`.
 
-### Corpos das requisições
+## API: corpos das requisições
 
 Produto (`POST` e `PUT`):
 
@@ -169,22 +132,22 @@ Movimentação:
 
 A resposta inclui também `id`, `produto_nome`, `usuario` e `criado_em`.
 
-### Validação
+## API: validação
 
 | Campo | Regra |
 |---|---|
 | `nome` do produto | texto obrigatório, de 2 a 100 caracteres, sem espaços nas pontas |
-| `preco` | número obrigatório, maior que zero, até 2 casas decimais |
+| `preco` | número obrigatório (aceita também em texto, como `"12.50"`), maior que zero, até 2 casas decimais |
 | `marca` | texto obrigatório, de 2 a 50 caracteres |
 | `estoque` | inteiro obrigatório, zero ou maior |
 | `descricao` | opcional (pode ser omitida, `null` ou `""`), até 500 caracteres |
 | `categoria` | opcional, id de uma categoria existente |
-| `nome` da categoria | obrigatório, único, até 60 caracteres |
+| `nome` da categoria | obrigatório, único (diferencia maiúsculas), até 60 caracteres |
 | `quantidade` | inteiro obrigatório, maior que zero |
 | `username` | de 3 a 150 caracteres, único |
 | `password` | de 6 a 128 caracteres |
 
-### Erros
+## API: erros
 
 Os erros vêm no campo `detail`, como texto ou com uma mensagem por campo:
 
@@ -196,7 +159,7 @@ Os erros vêm no campo `detail`, como texto ou com uma mensagem por campo:
 { "detail": { "quantidade": "Estoque insuficiente (disponível: 8)." } }
 ```
 
-### Filtros, busca, ordenação e paginação
+## API: filtros, busca, ordenação e paginação
 
 Em `GET /api/produtos/`:
 
@@ -218,6 +181,89 @@ A paginação vale também para categorias e movimentações. Valores inválidos
 
 Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&ordering=-preco&page=1&page_size=5`
 
+## Como executar localmente
+
+Pré-requisitos: **Python 3.12** ou mais novo e **Node.js 22.12** ou mais novo. A instalação precisa de internet; depois disso o sistema roda sem ela.
+
+1. Na pasta do projeto, crie e ative o ambiente virtual:
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+No Linux ou macOS, ative com `source .venv/bin/activate`.
+
+2. Instale as dependências e gere o front-end:
+
+```bash
+pip install -r requirements.txt
+npm install --prefix frontend
+npm run build --prefix frontend
+```
+
+3. Prepare o banco e inicie o servidor:
+
+```bash
+python manage.py migrate
+python manage.py seed
+python manage.py runserver
+```
+
+Nas próximas vezes, basta ativar o ambiente virtual e rodar `python manage.py runserver`.
+
+### Endereços locais
+
+| Endereço | O que é |
+|---|---|
+| http://localhost:8000/ | Front-end |
+| http://localhost:8000/api/ | API |
+| http://localhost:8000/api/docs/ | Documentação interativa (Swagger) |
+| http://localhost:8000/api/redoc/ | Documentação em Redoc |
+| http://localhost:8000/admin/ | Administração do Django (crie um acesso com `python manage.py createsuperuser`) |
+
+**Usuário de teste:** `demo` / `demo123`
+
+### Banco de dados local
+
+O banco é o SQLite: um único arquivo, `db.sqlite3`, criado na pasta do projeto pelo comando `migrate`. Não é preciso instalar um servidor de banco.
+
+- Os dados continuam salvos depois de desligar e religar o servidor.
+- O arquivo não vai para o Git. Em outro computador, rode `migrate` e `seed` para criar o banco.
+- O comando `seed` cria o usuário de teste e, se não houver produtos, cadastra 60 em 5 categorias.
+
+### Desenvolvimento do front-end
+
+Para alterar o front-end com atualização automática, rode em outro terminal, com o Django ligado:
+
+```bash
+npm run dev --prefix frontend
+```
+
+Abra http://localhost:5173/. Em http://localhost:8000/ a tela só muda depois de um novo `npm run build`.
+
+## Como testar
+
+Para rodar os 42 testes automáticos:
+
+```bash
+python manage.py test
+```
+
+### Thunder Client
+
+1. Use a base `http://localhost:8000/api` ou `https://apiestoque.vercel.app/api` e mantenha a `/` no fim dos endereços.
+2. Faça `POST /login/` com o usuário de teste e copie o `token`.
+3. Nas escritas e nas movimentações, envie o cabeçalho `Authorization: Token <token>`.
+
+### Interface web
+
+| Aba | Sem login | Com login |
+|---|---|---|
+| Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar e paginar | criar, editar, excluir e movimentar |
+| Categorias | listar e paginar | criar, editar e excluir |
+| Movimentações | não aparece | consultar as 50 mais recentes |
+
 ## Publicação na Vercel
 
 O `vercel.json` publica o front-end (`frontend/`) e a API Django como dois serviços do mesmo projeto. Na Vercel o SQLite não persiste, então a API usa Postgres quando existe a variável `DATABASE_URL`.
@@ -234,22 +280,7 @@ python manage.py seed
 3. Na Vercel, importe o repositório e cadastre as variáveis `DATABASE_URL` e `SECRET_KEY` (uma chave aleatória longa).
 4. Faça o deploy. O front fica em `/`, a API em `/api/` e o Swagger em `/api/docs/`.
 
-## Requisitos atendidos
-
-| Requisito | Onde está |
-|---|---|
-| API REST e CRUD | `loja/views/`, `loja/urls.py` |
-| Persistência | `loja/models.py`, `loja/migrations/`, SQLite |
-| Validação | `loja/serializers/`, `loja/exceptions.py` |
-| Regra de negócio | `loja/serializers/movimentacao.py` |
-| Filtro, busca e ordenação | `loja/filters.py`, `loja/views/produto.py` |
-| Paginação | `loja/pagination.py` |
-| Front-end | `frontend/` |
-| 3 ou mais models | `Categoria`, `Produto`, `Movimentacao` |
-| Autenticação | `loja/views/autenticacao.py` |
-| Documentação da API | `/api/docs/` |
-
-## Estrutura
+## Estrutura: back-end e raiz
 
 ```
 estoque/
@@ -298,50 +329,60 @@ estoque/
 │   ├── models.py                    tabelas
 │   ├── pagination.py                paginação
 │   └── urls.py                      rotas da API
-├── frontend/                        interface em React
-│   ├── src/
-│   │   ├── componentes/
-│   │   │   ├── movimentacoes/
-│   │   │   │   ├── ModalMovimentacao.jsx
-│   │   │   │   ├── Movimentacoes.jsx
-│   │   │   │   └── TabelaMovimentacoes.jsx
-│   │   │   ├── produtos/
-│   │   │   │   ├── FiltrosProdutos.jsx
-│   │   │   │   ├── ModalProduto.jsx
-│   │   │   │   ├── Produtos.jsx
-│   │   │   │   └── TabelaProdutos.jsx
-│   │   │   ├── sessao/
-│   │   │   │   └── ModalLogin.jsx
-│   │   │   ├── Cabecalho.jsx
-│   │   │   ├── Mensagem.jsx         aviso de sucesso ou erro
-│   │   │   ├── ModalFormulario.jsx  base das janelas
-│   │   │   └── Paginacao.jsx
-│   │   ├── css/
-│   │   │   ├── base/
-│   │   │   │   ├── base.css
-│   │   │   │   └── variaveis.css    cores e temas
-│   │   │   ├── componentes/
-│   │   │   │   ├── abas.css
-│   │   │   │   ├── botoes.css
-│   │   │   │   ├── formularios.css
-│   │   │   │   ├── mensagens.css
-│   │   │   │   ├── modal.css
-│   │   │   │   └── tabela.css
-│   │   │   ├── layout/
-│   │   │   │   └── layout.css
-│   │   │   └── utilitarios.css
-│   │   ├── App.jsx                  monta a tela
-│   │   ├── api.js                   comunicação com a API
-│   │   ├── main.jsx                 início do React
-│   │   └── sessao.js                token do usuário
-│   ├── index.html
-│   ├── package-lock.json
-│   ├── package.json                 dependências do front-end
-│   └── vite.config.js
 ├── .gitignore
 ├── README.md
 ├── manage.py                        comandos do Django
-└── requirements.txt                 dependências do back-end
+├── requirements.txt                 dependências do back-end
+└── vercel.json                      serviços e rotas na Vercel
+```
+
+## Estrutura: front-end
+
+```
+frontend/                            interface em React
+├── src/
+│   ├── componentes/
+│   │   ├── categorias/
+│   │   │   ├── Categorias.jsx
+│   │   │   ├── ModalCategoria.jsx
+│   │   │   └── TabelaCategorias.jsx
+│   │   ├── movimentacoes/
+│   │   │   ├── ModalMovimentacao.jsx
+│   │   │   ├── Movimentacoes.jsx
+│   │   │   └── TabelaMovimentacoes.jsx
+│   │   ├── produtos/
+│   │   │   ├── FiltrosProdutos.jsx
+│   │   │   ├── ModalProduto.jsx
+│   │   │   ├── Produtos.jsx
+│   │   │   └── TabelaProdutos.jsx
+│   │   ├── sessao/
+│   │   │   └── ModalLogin.jsx
+│   │   ├── Cabecalho.jsx
+│   │   ├── Mensagem.jsx         aviso de sucesso ou erro
+│   │   ├── ModalFormulario.jsx  base das janelas
+│   │   └── Paginacao.jsx
+│   ├── css/
+│   │   ├── base/
+│   │   │   ├── base.css
+│   │   │   └── variaveis.css    cores e temas
+│   │   ├── componentes/
+│   │   │   ├── abas.css
+│   │   │   ├── botoes.css
+│   │   │   ├── formularios.css
+│   │   │   ├── mensagens.css
+│   │   │   ├── modal.css
+│   │   │   └── tabela.css
+│   │   ├── layout/
+│   │   │   └── layout.css
+│   │   └── utilitarios.css
+│   ├── App.jsx                  monta a tela
+│   ├── api.js                   comunicação com a API
+│   ├── main.jsx                 início do React
+│   └── sessao.js                token do usuário
+├── index.html
+├── package-lock.json
+├── package.json                 dependências do front-end
+└── vite.config.js
 ```
 
 Criados na instalação e fora do Git: `.venv/`, `db.sqlite3`, `frontend/node_modules/` e `frontend/dist/`.
